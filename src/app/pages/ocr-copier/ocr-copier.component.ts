@@ -17,7 +17,7 @@ import { TyphoonOcrService } from '../../services/typhoon-ocr.service';
 export class OcrCopierComponent implements OnDestroy {
   readonly ocrLanguages = [
     { code: 'jpn', label: 'ญี่ปุ่น (MangaOCR)' },
-    { code: 'jpn_tess', label: 'ญี่ปุ่น + อังกฤษ' },
+    { code: 'jpn_tess', label: 'ญี่ปุ่น' },
     { code: 'tha', label: 'ไทย (Typhoon)' },
     { code: 'tha_tess', label: 'ไทย' },
     { code: 'eng', label: 'อังกฤษ' },
