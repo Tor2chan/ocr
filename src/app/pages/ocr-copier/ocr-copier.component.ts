@@ -1,8 +1,11 @@
 import { Component, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { CropDialogComponent, CropResult } from '../../components/crop-dialog/crop-dialog.component';
-import { OcrProgress, OcrService } from '../../services/ocr.service';
+import { OcrService } from '../../services/ocr.service';
+import { MangaOcrService } from '../../services/manga-ocr.service';
+import { TyphoonOcrService } from '../../services/typhoon-ocr.service';
 
 @Component({
   selector: 'app-ocr-copier',
@@ -13,9 +16,9 @@ import { OcrProgress, OcrService } from '../../services/ocr.service';
 })
 export class OcrCopierComponent implements OnDestroy {
   readonly ocrLanguages = [
-    { code: 'jpn', label: 'ญี่ปุ่น' },
+    { code: 'jpn', label: 'ญี่ปุ่น (MangaOCR)' },
+    { code: 'tha', label: 'ไทย (Typhoon)' },
     { code: 'eng', label: 'อังกฤษ' },
-    { code: 'tha', label: 'ไทย' },
     { code: 'chi_sim', label: 'จีน' },
   ];
 
@@ -32,7 +35,11 @@ export class OcrCopierComponent implements OnDestroy {
 
   private copiedTimer?: ReturnType<typeof setTimeout>;
 
-  constructor(private ocrSvc: OcrService) {}
+  constructor(
+    private ocrSvc: OcrService,
+    private mangaOcrSvc: MangaOcrService,
+    private typhoonSvc: TyphoonOcrService
+  ) {}
 
   // Keep English letters readable when the main language isn't English.
   get effectiveOcrLang(): string {
@@ -86,24 +93,51 @@ export class OcrCopierComponent implements OnDestroy {
     this.copied = false;
 
     try {
-      const result = await this.ocrSvc.recognize(image, this.effectiveOcrLang, (progress) => {
-        this.ocrProgress = Math.round((progress.progress ?? 0) * 100);
-        this.ocrStatus = this.thaiStatus(progress.status);
-      });
+      let recognized: string;
 
-      if (!result.text) {
+      if (this.ocrLang === 'jpn') {
+        this.ocrStatus = 'กำลังอ่านด้วย MangaOCR...';
+        recognized = await this.mangaOcrSvc.recognize(image);
+      } else if (this.ocrLang === 'tha') {
+        this.ocrStatus = 'กำลังอ่านภาษาไทยด้วย Typhoon OCR...';
+        recognized = await this.typhoonSvc.recognize(image);
+      } else {
+        const result = await this.ocrSvc.recognize(image, this.effectiveOcrLang, (progress) => {
+          this.ocrProgress = Math.round((progress.progress ?? 0) * 100);
+          this.ocrStatus = this.thaiStatus(progress.status);
+        });
+        recognized = result.text;
+      }
+
+      if (!recognized) {
         this.ocrText = '';
         this.ocrError = 'ไม่พบข้อความในพื้นที่ที่เลือก ลองครอปใหม่หรือเปลี่ยนภาษา OCR';
         return;
       }
 
-      this.ocrText = result.text;
-    } catch {
-      this.ocrError = 'อ่านข้อความไม่สำเร็จ – ลองครอปใหม่หรือเปลี่ยนภาษา OCR';
+      this.ocrText = recognized;
+    } catch (error) {
+      this.ocrError = this.describeError(error);
     } finally {
       this.isOcrRunning = false;
       this.ocrStatus = '';
     }
+  }
+
+  private describeError(error: unknown): string {
+    if (error instanceof HttpErrorResponse) {
+      if (error.status === 0) {
+        return 'เชื่อมต่อ OCR service ไม่ได้ – ต้องเปิด MangaOCR service (port 8000) และมีอินเทอร์เน็ตสำหรับ Typhoon';
+      }
+      if (error.status === 401 || error.status === 403) {
+        return 'Typhoon API key ไม่ถูกต้องหรือหมดอายุ';
+      }
+      if (error.status === 429) {
+        return 'Typhoon OCR ถูกจำกัดจำนวนครั้ง (20 ครั้ง/นาที) – รอสักครู่แล้วลองใหม่';
+      }
+      return `OCR service ตอบกลับผิดพลาด (${error.status})`;
+    }
+    return 'อ่านข้อความไม่สำเร็จ – ลองครอปใหม่หรือเปลี่ยนภาษา OCR';
   }
 
   private thaiStatus(status: string): string {

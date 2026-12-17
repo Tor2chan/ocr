@@ -1,10 +1,13 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
 import { OcrCopierComponent } from './ocr-copier.component';
 
 describe('OcrCopierComponent', () => {
   beforeEach(async () => {
+    localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [OcrCopierComponent],
+      providers: [provideHttpClient()],
     }).compileComponents();
   });
 
