@@ -89,10 +89,10 @@ jobs:
             --hidden-import uvicorn.logging --hidden-import uvicorn.loops.auto \
             --hidden-import uvicorn.protocols.http.auto --hidden-import uvicorn.protocols.websockets.auto \
             --hidden-import uvicorn.lifespan.on \
-            --add-data "$PWD/../../sidecar-model:model" \
-            --distpath "$PWD/../../sidecar/linux" \
-            --workpath "$PWD/../../.pyinstaller-work" \
-            --specpath "$PWD/../../.pyinstaller-spec" \
+            --add-data "$PWD/../sidecar-model:model" \
+            --distpath "$PWD/../sidecar/linux" \
+            --workpath "$PWD/../.pyinstaller-work" \
+            --specpath "$PWD/../.pyinstaller-spec" \
             manga_ocr_service.py
 
       - name: Package Linux AppImage
