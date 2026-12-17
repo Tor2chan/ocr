@@ -1,5 +1,8 @@
 const { app, BrowserWindow, Menu, desktopCapturer, session, ipcMain, screen } = require('electron');
+const http = require('http');
+const fs = require('fs');
 const path = require('path');
+const { spawn } = require('child_process');
 const { startServer } = require('./server');
 
 const distDir = app.isPackaged
@@ -8,6 +11,66 @@ const distDir = app.isPackaged
 
 let mainWindow = null;
 let server = null;
+let ocrSidecar = null;
+
+const OCR_PORT = 8000;
+
+function sidecarExecutable() {
+  if (!app.isPackaged) return null;
+  const base = path.join(process.resourcesPath, 'manga-ocr-service');
+  const exe = process.platform === 'win32'
+    ? path.join(base, 'manga-ocr-service.exe')
+    : path.join(base, 'manga-ocr-service');
+  return fs.existsSync(exe) ? exe : null;
+}
+
+function isOcrServiceUp() {
+  return new Promise((resolve) => {
+    const request = http.get(
+      { host: '127.0.0.1', port: OCR_PORT, path: '/health', timeout: 1000 },
+      (response) => {
+        response.resume();
+        resolve(response.statusCode === 200);
+      }
+    );
+    request.on('error', () => resolve(false));
+    request.on('timeout', () => {
+      request.destroy();
+      resolve(false);
+    });
+  });
+}
+
+// Start the bundled MangaOCR service (if packaged and not already running).
+async function ensureOcrSidecar() {
+  const executable = sidecarExecutable();
+  if (!executable || ocrSidecar) return;
+  if (await isOcrServiceUp()) return;
+
+  ocrSidecar = spawn(executable, [], {
+    windowsHide: true,
+    stdio: 'ignore',
+    env: {
+      ...process.env,
+      MANGA_OCR_HOST: '127.0.0.1',
+      MANGA_OCR_PORT: String(OCR_PORT),
+      HF_HUB_OFFLINE: '1',
+      TRANSFORMERS_OFFLINE: '1',
+    },
+  });
+  ocrSidecar.on('exit', () => {
+    ocrSidecar = null;
+  });
+  ocrSidecar.on('error', () => {
+    ocrSidecar = null;
+  });
+}
+
+function stopOcrSidecar() {
+  if (!ocrSidecar) return;
+  ocrSidecar.kill();
+  ocrSidecar = null;
+}
 
 // Full-screen snip overlay: the user drags a region directly on the screen,
 // similar to the Windows Snipping Tool.
@@ -144,6 +207,7 @@ async function createWindow() {
 
   Menu.setApplicationMenu(null);
   await mainWindow.loadURL(`http://127.0.0.1:${port}/`);
+  void ensureOcrSidecar();
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
@@ -151,7 +215,12 @@ async function createWindow() {
 
 app.whenReady().then(createWindow);
 
+app.on('before-quit', () => {
+  stopOcrSidecar();
+});
+
 app.on('window-all-closed', () => {
+  stopOcrSidecar();
   if (server) {
     server.close();
     server = null;

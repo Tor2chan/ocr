@@ -1,0 +1,108 @@
+name: Build desktop apps
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install web dependencies
+        run: npm ci
+
+      - name: Build Angular app
+        run: npm run build
+
+      - name: Build OCR sidecar (clones manga-ocr, downloads model, runs PyInstaller)
+        shell: pwsh
+        run: ./desktop/build-sidecar-windows.ps1
+
+      - name: Package Windows installer
+        working-directory: desktop
+        run: |
+          npm ci
+          npx electron-builder --win nsis
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OCRTextCopier-Windows
+          path: desktop/release/*.exe
+          if-no-files-found: error
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install web dependencies
+        run: npm ci
+
+      - name: Build Angular app
+        run: npm run build
+
+      - name: Get MangaOCR source
+        run: |
+          git clone --depth 1 https://github.com/kha-white/manga-ocr desktop/manga-ocr-src
+          cp desktop/manga-ocr-service/manga_ocr_service.py desktop/manga-ocr-src/
+
+      - name: Install OCR build dependencies
+        run: |
+          python3 -m venv .venv-sidecar
+          .venv-sidecar/bin/pip install --upgrade pip
+          .venv-sidecar/bin/pip install torch --index-url https://download.pytorch.org/whl/cpu
+          .venv-sidecar/bin/pip install -e desktop/manga-ocr-src fastapi "uvicorn[standard]" python-multipart pyinstaller huggingface_hub
+
+      - name: Download MangaOCR model
+        run: >
+          .venv-sidecar/bin/python -c
+          "from huggingface_hub import snapshot_download; snapshot_download('kha-white/manga-ocr-base', local_dir='desktop/sidecar-model')"
+
+      - name: Build OCR sidecar
+        run: |
+          cd desktop/manga-ocr-src
+          ../../.venv-sidecar/bin/pyinstaller --noconfirm --clean \
+            --name manga-ocr-service --onedir \
+            --collect-all manga_ocr --collect-all transformers --collect-all unidic_lite --collect-all fugashi --collect-all kernels \
+            --hidden-import uvicorn.logging --hidden-import uvicorn.loops.auto \
+            --hidden-import uvicorn.protocols.http.auto --hidden-import uvicorn.protocols.websockets.auto \
+            --hidden-import uvicorn.lifespan.on \
+            --add-data "$PWD/../../sidecar-model:model" \
+            --distpath "$PWD/../../sidecar/linux" \
+            --workpath "$PWD/../../.pyinstaller-work" \
+            --specpath "$PWD/../../.pyinstaller-spec" \
+            manga_ocr_service.py
+
+      - name: Package Linux AppImage
+        working-directory: desktop
+        run: |
+          npm ci
+          npx electron-builder --linux AppImage
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OCRTextCopier-Linux
+          path: desktop/release/*.AppImage
+          if-no-files-found: error

@@ -12,6 +12,10 @@
 # Desktop build artifacts
 /desktop/node_modules
 /desktop/release
+/desktop/sidecar
+/desktop/sidecar-model
+/desktop/manga-ocr-src
+/desktop/.venv-sidecar
 
 # Python
 __pycache__/

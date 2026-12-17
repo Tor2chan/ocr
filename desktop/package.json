@@ -34,6 +34,12 @@
       "target": [
         "nsis"
       ],
+      "extraResources": [
+        {
+          "from": "sidecar/win/manga-ocr-service",
+          "to": "manga-ocr-service"
+        }
+      ],
       "artifactName": "OCRTextCopier-Setup-${version}.${ext}"
     },
     "nsis": {
@@ -43,6 +49,12 @@
     "linux": {
       "target": [
         "AppImage"
+      ],
+      "extraResources": [
+        {
+          "from": "sidecar/linux/manga-ocr-service",
+          "to": "manga-ocr-service"
+        }
       ],
       "artifactName": "OCRTextCopier-${version}.${ext}"
     }
