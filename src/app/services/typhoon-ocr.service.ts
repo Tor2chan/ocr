@@ -6,6 +6,9 @@ import { dataUrlToFile } from '../utils/data-url';
 const API_KEY_STORAGE = 'typhoon-ocr-api-key';
 const ENABLED_STORAGE = 'typhoon-ocr-enabled';
 
+// Embedded key (as requested) – it can still be replaced from the settings panel.
+const DEFAULT_API_KEY = 'sk-oT5VPoXhhVVBofnGXMEflD66WXCLdSktwKzvWLYRNfEWNerr';
+
 interface TyphoonOcrPage {
   success?: boolean;
   message?: {
@@ -23,7 +26,7 @@ interface TyphoonOcrResponse {
 export class TyphoonOcrService {
   private readonly http = inject(HttpClient);
 
-  apiKey = localStorage.getItem(API_KEY_STORAGE) ?? '';
+  apiKey = localStorage.getItem(API_KEY_STORAGE) ?? DEFAULT_API_KEY;
   enabled = localStorage.getItem(ENABLED_STORAGE) !== 'false';
 
   get isReady(): boolean {

@@ -151,10 +151,14 @@
             id="typhoon-key"
             type="password"
             [value]="typhoonSvc.apiKey"
-            (change)="saveTyphoonKey($event)"
+            (input)="saveTyphoonKey($event)"
             placeholder="sk-..."
             class="w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-slate-200 placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
           />
+          <p *ngIf="typhoonSvc.apiKey" class="mt-1 text-[10px] text-emerald-500">
+            <i class="pi pi-check"></i>
+            บันทึกไว้ในเครื่องแล้ว
+          </p>
         </div>
 
         <div>
@@ -165,10 +169,14 @@
             id="gemini-key"
             type="password"
             [value]="geminiSvc.apiKey"
-            (change)="saveGeminiKey($event)"
+            (input)="saveGeminiKey($event)"
             placeholder="AQ..."
             class="w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-slate-200 placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
           />
+          <p *ngIf="geminiSvc.apiKey" class="mt-1 text-[10px] text-emerald-500">
+            <i class="pi pi-check"></i>
+            บันทึกไว้ในเครื่องแล้ว
+          </p>
         </div>
 
         <p class="text-[10px] leading-relaxed text-slate-500">
