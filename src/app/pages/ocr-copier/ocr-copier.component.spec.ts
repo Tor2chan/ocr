@@ -33,6 +33,9 @@ describe('OcrCopierComponent', () => {
 
     component.ocrLang = 'eng';
     expect(component.effectiveOcrLang).toBe('eng');
+
+    component.ocrLang = 'tha_tess';
+    expect(component.effectiveOcrLang).toBe('tha+eng');
   });
 
   it('should keep the full OCR text without truncating it', async () => {

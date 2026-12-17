@@ -18,6 +18,7 @@ export class OcrCopierComponent implements OnDestroy {
   readonly ocrLanguages = [
     { code: 'jpn', label: 'ญี่ปุ่น (MangaOCR)' },
     { code: 'tha', label: 'ไทย (Typhoon)' },
+    { code: 'tha_tess', label: 'ไทย' },
     { code: 'eng', label: 'อังกฤษ' },
     { code: 'chi_sim', label: 'จีน' },
   ];
@@ -45,7 +46,8 @@ export class OcrCopierComponent implements OnDestroy {
 
   // Keep English letters readable when the main language isn't English.
   get effectiveOcrLang(): string {
-    return this.ocrLang === 'eng' ? 'eng' : `${this.ocrLang}+eng`;
+    const base = this.ocrLang === 'tha_tess' ? 'tha' : this.ocrLang;
+    return base === 'eng' ? 'eng' : `${base}+eng`;
   }
 
   ngOnDestroy(): void {
