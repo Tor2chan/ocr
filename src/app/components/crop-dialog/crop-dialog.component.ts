@@ -1,10 +1,12 @@
-import { Component, ElementRef, EventEmitter, HostListener, Input, OnInit, Output, ViewChild } from '@angular/core';
+import { Component, ElementRef, EventEmitter, HostListener, Input, OnInit, AfterViewInit, Output, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 export interface CropResult {
   dataUrl: string;
   rect: { x: number; y: number; width: number; height: number };
 }
+
+export type CropAction = 'capture' | 'paste' | 'file' | 'none';
 
 interface Selection {
   x: number;
@@ -20,8 +22,9 @@ interface Selection {
   templateUrl: './crop-dialog.component.html',
   styleUrls: ['./crop-dialog.component.scss'],
 })
-export class CropDialogComponent implements OnInit {
+export class CropDialogComponent implements OnInit, AfterViewInit {
   @Input() initialImage = '';
+  @Input() initialAction: CropAction = 'none';
   @Output() closed = new EventEmitter<void>();
   @Output() cropped = new EventEmitter<CropResult>();
 
@@ -37,6 +40,22 @@ export class CropDialogComponent implements OnInit {
 
   ngOnInit(): void {
     if (this.initialImage) this.setImage(this.initialImage);
+  }
+
+  ngAfterViewInit(): void {
+    if (this.initialImage) return;
+
+    switch (this.initialAction) {
+      case 'capture':
+        void this.captureScreen();
+        break;
+      case 'paste':
+        void this.pasteFromClipboard();
+        break;
+      case 'file':
+        this.fileInputRef?.nativeElement.click();
+        break;
+    }
   }
 
   get hasSelection(): boolean {

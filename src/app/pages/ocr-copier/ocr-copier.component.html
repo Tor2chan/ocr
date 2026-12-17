@@ -20,14 +20,54 @@
 
   <!-- Workspace -->
   <main class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
-    <button
-      type="button"
-      (click)="openCrop()"
-      class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-950 transition hover:bg-indigo-500"
-    >
-      <i class="pi pi-crop"></i>
-      ครอปและอ่านข้อความ
-    </button>
+    <div class="flex gap-2">
+      <button
+        type="button"
+        (click)="startCapture()"
+        class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-950 transition hover:bg-indigo-500"
+      >
+        <i class="pi pi-desktop"></i>
+        แคปหน้าจอ
+      </button>
+
+      <div class="relative">
+        <button
+          type="button"
+          (click)="toggleMenu($event)"
+          class="inline-flex h-full items-center justify-center rounded-xl border border-slate-700 px-3.5 text-slate-300 transition hover:bg-slate-800"
+          aria-label="ตัวเลือกเพิ่มเติม"
+          aria-haspopup="menu"
+          [attr.aria-expanded]="menuOpen"
+        >
+          <i class="pi pi-ellipsis-v"></i>
+        </button>
+
+        <div
+          *ngIf="menuOpen"
+          class="absolute right-0 top-full z-20 mt-1 w-44 overflow-hidden rounded-xl border border-slate-700 bg-slate-900 py-1 shadow-2xl"
+          role="menu"
+        >
+          <button
+            type="button"
+            (click)="startPaste()"
+            class="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-slate-300 transition hover:bg-slate-800"
+            role="menuitem"
+          >
+            <i class="pi pi-clipboard"></i>
+            วางรูป
+          </button>
+          <button
+            type="button"
+            (click)="startFile()"
+            class="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-slate-300 transition hover:bg-slate-800"
+            role="menuitem"
+          >
+            <i class="pi pi-upload"></i>
+            เลือกไฟล์
+          </button>
+        </div>
+      </div>
+    </div>
 
     <!-- Cropped preview -->
     <div *ngIf="croppedImage" class="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900 p-2">
@@ -79,7 +119,8 @@
 
   <app-crop-dialog
     *ngIf="showCropDialog"
-    (closed)="showCropDialog = false"
+    [initialAction]="cropAction"
+    (closed)="onDialogClosed()"
     (cropped)="onCropped($event)"
   />
 </div>

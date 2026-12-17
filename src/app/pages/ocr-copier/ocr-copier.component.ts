@@ -1,8 +1,8 @@
-import { Component, OnDestroy } from '@angular/core';
+import { Component, HostListener, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
-import { CropDialogComponent, CropResult } from '../../components/crop-dialog/crop-dialog.component';
+import { CropAction, CropDialogComponent, CropResult } from '../../components/crop-dialog/crop-dialog.component';
 import { OcrService } from '../../services/ocr.service';
 import { MangaOcrService } from '../../services/manga-ocr.service';
 import { TyphoonOcrService } from '../../services/typhoon-ocr.service';
@@ -25,6 +25,8 @@ export class OcrCopierComponent implements OnDestroy {
   ocrLang = 'jpn';
   showCropDialog = false;
   croppedImage = '';
+  cropAction: CropAction = 'none';
+  menuOpen = false;
 
   ocrText = '';
   ocrError = '';
@@ -56,11 +58,47 @@ export class OcrCopierComponent implements OnDestroy {
   }
 
   openCrop(): void {
+    this.cropAction = 'none';
+    this.menuOpen = false;
     this.showCropDialog = true;
+  }
+
+  startCapture(): void {
+    this.cropAction = 'capture';
+    this.menuOpen = false;
+    this.showCropDialog = true;
+  }
+
+  startPaste(): void {
+    this.cropAction = 'paste';
+    this.menuOpen = false;
+    this.showCropDialog = true;
+  }
+
+  startFile(): void {
+    this.cropAction = 'file';
+    this.menuOpen = false;
+    this.showCropDialog = true;
+  }
+
+  toggleMenu(event: Event): void {
+    event.stopPropagation();
+    this.menuOpen = !this.menuOpen;
+  }
+
+  @HostListener('document:click')
+  closeMenu(): void {
+    this.menuOpen = false;
+  }
+
+  onDialogClosed(): void {
+    this.showCropDialog = false;
+    this.cropAction = 'none';
   }
 
   async onCropped(result: CropResult): Promise<void> {
     this.showCropDialog = false;
+    this.cropAction = 'none';
     this.croppedImage = result.dataUrl;
     await this.runOcr(result.dataUrl);
   }
