@@ -104,15 +104,27 @@
 
       <div class="flex items-center justify-between gap-2">
         <span class="text-xs text-slate-500">{{ ocrText.length }} ตัวอักษร</span>
-        <button
-          type="button"
-          (click)="copyText()"
-          [disabled]="!ocrText.trim()"
-          class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-medium text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <i class="pi" [ngClass]="copied ? 'pi-check' : 'pi-copy'"></i>
-          {{ copied ? 'คัดลอกแล้ว' : 'คัดลอกข้อความ' }}
-        </button>
+        <div class="flex gap-2">
+          <button
+            type="button"
+            (click)="reread()"
+            [disabled]="!croppedImage || isOcrRunning"
+            class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-300 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+            title="อ่านรูปเดิมใหม่ด้วยภาษาที่เลือกไว้"
+          >
+            <i class="pi pi-refresh"></i>
+            อ่านใหม่
+          </button>
+          <button
+            type="button"
+            (click)="copyText()"
+            [disabled]="!ocrText.trim()"
+            class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-medium text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <i class="pi" [ngClass]="copied ? 'pi-check' : 'pi-copy'"></i>
+            {{ copied ? 'คัดลอกแล้ว' : 'คัดลอกข้อความ' }}
+          </button>
+        </div>
       </div>
     </div>
   </main>

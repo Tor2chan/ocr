@@ -103,6 +103,12 @@ export class OcrCopierComponent implements OnDestroy {
     await this.runOcr(result.dataUrl);
   }
 
+  // Re-run OCR on the same image after changing the language.
+  async reread(): Promise<void> {
+    if (!this.croppedImage || this.isOcrRunning) return;
+    await this.runOcr(this.croppedImage);
+  }
+
   async copyText(): Promise<void> {
     const text = this.ocrText;
     if (!text.trim()) return;
