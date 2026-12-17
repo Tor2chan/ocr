@@ -1,0 +1,54 @@
+{
+  "name": "ocr-text-copier-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "OCR Text Copier desktop shell",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis",
+    "dist:linux": "electron-builder --linux AppImage"
+  },
+  "build": {
+    "appId": "com.ocrtextcopier.app",
+    "productName": "OCRTextCopier",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.js",
+      "server.js",
+      "preload.js",
+      "overlay.html",
+      "overlay.js",
+      "overlay-preload.js",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../dist/ocr-text-copier/browser",
+        "to": "webapp"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "OCRTextCopier-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "artifactName": "OCRTextCopier-${version}.${ext}"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  }
+}
