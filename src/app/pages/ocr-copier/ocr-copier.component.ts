@@ -6,6 +6,7 @@ import { CropAction, CropDialogComponent, CropResult } from '../../components/cr
 import { OcrService } from '../../services/ocr.service';
 import { MangaOcrService } from '../../services/manga-ocr.service';
 import { TyphoonOcrService } from '../../services/typhoon-ocr.service';
+import { GeminiOcrService } from '../../services/gemini-ocr.service';
 
 @Component({
   selector: 'app-ocr-copier',
@@ -20,6 +21,7 @@ export class OcrCopierComponent implements OnDestroy {
     { code: 'jpn_tess', label: 'ญี่ปุ่น' },
     { code: 'tha', label: 'ไทย (Typhoon)' },
     { code: 'tha_tess', label: 'ไทย' },
+    { code: 'gemini', label: 'Gemini' },
     { code: 'eng', label: 'อังกฤษ' },
     { code: 'chi_sim', label: 'จีน' },
   ];
@@ -36,13 +38,15 @@ export class OcrCopierComponent implements OnDestroy {
   ocrProgress = 0;
   isOcrRunning = false;
   copied = false;
+  settingsOpen = false;
 
   private copiedTimer?: ReturnType<typeof setTimeout>;
 
   constructor(
     private ocrSvc: OcrService,
     private mangaOcrSvc: MangaOcrService,
-    private typhoonSvc: TyphoonOcrService
+    public typhoonSvc: TyphoonOcrService,
+    public geminiSvc: GeminiOcrService
   ) {}
 
   // Keep English letters readable when the main language isn't English.
@@ -114,6 +118,14 @@ export class OcrCopierComponent implements OnDestroy {
     await this.runOcr(result.dataUrl);
   }
 
+  saveTyphoonKey(event: Event): void {
+    this.typhoonSvc.setApiKey((event.target as HTMLInputElement).value);
+  }
+
+  saveGeminiKey(event: Event): void {
+    this.geminiSvc.setApiKey((event.target as HTMLInputElement).value);
+  }
+
   // Re-run OCR on the same image after changing the language.
   async reread(): Promise<void> {
     if (!this.croppedImage || this.isOcrRunning) return;
@@ -156,6 +168,9 @@ export class OcrCopierComponent implements OnDestroy {
       } else if (this.ocrLang === 'tha') {
         this.ocrStatus = 'กำลังอ่านภาษาไทยด้วย Typhoon OCR...';
         recognized = await this.typhoonSvc.recognize(image);
+      } else if (this.ocrLang === 'gemini') {
+        this.ocrStatus = 'กำลังอ่านด้วย Gemini...';
+        recognized = await this.geminiSvc.recognize(image);
       } else {
         const result = await this.ocrSvc.recognize(image, this.effectiveOcrLang, (progress) => {
           this.ocrProgress = Math.round((progress.progress ?? 0) * 100);
@@ -193,12 +208,23 @@ export class OcrCopierComponent implements OnDestroy {
         return 'เชื่อมต่อ OCR service ไม่ได้ – ต้องเปิด MangaOCR service (port 8000) และมีอินเทอร์เน็ตสำหรับ Typhoon';
       }
       if (error.status === 401 || error.status === 403) {
-        return 'Typhoon API key ไม่ถูกต้องหรือหมดอายุ';
+        return 'API key ไม่ถูกต้องหรือหมดอายุ';
       }
       if (error.status === 429) {
-        return 'Typhoon OCR ถูกจำกัดจำนวนครั้ง (20 ครั้ง/นาที) – รอสักครู่แล้วลองใหม่';
+        return 'ถูกจำกัดจำนวนครั้ง (rate limit) – รอสักครู่แล้วลองใหม่';
+      }
+      if (error.status === 503) {
+        return 'โมเดล AI ไม่พร้อมให้บริการชั่วคราว – ลองใหม่อีกครั้ง';
       }
       return `OCR service ตอบกลับผิดพลาด (${error.status})`;
+    }
+    if (error instanceof Error) {
+      if (error.message === 'missing-typhoon-api-key') {
+        return 'ยังไม่ได้ใส่ Typhoon API key – ใส่ได้ใน “ตั้งค่า API”';
+      }
+      if (error.message === 'missing-gemini-api-key') {
+        return 'ยังไม่ได้ใส่ Gemini API key – ใส่ได้ใน “ตั้งค่า API”';
+      }
     }
     return 'อ่านข้อความไม่สำเร็จ – ลองครอปใหม่หรือเปลี่ยนภาษา OCR';
   }
