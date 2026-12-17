@@ -17,6 +17,7 @@ import { TyphoonOcrService } from '../../services/typhoon-ocr.service';
 export class OcrCopierComponent implements OnDestroy {
   readonly ocrLanguages = [
     { code: 'jpn', label: 'ญี่ปุ่น (MangaOCR)' },
+    { code: 'jpn_tess', label: 'ญี่ปุ่น + อังกฤษ' },
     { code: 'tha', label: 'ไทย (Typhoon)' },
     { code: 'tha_tess', label: 'ไทย' },
     { code: 'eng', label: 'อังกฤษ' },
@@ -46,8 +47,16 @@ export class OcrCopierComponent implements OnDestroy {
 
   // Keep English letters readable when the main language isn't English.
   get effectiveOcrLang(): string {
-    const base = this.ocrLang === 'tha_tess' ? 'tha' : this.ocrLang;
-    return base === 'eng' ? 'eng' : `${base}+eng`;
+    switch (this.ocrLang) {
+      case 'tha_tess':
+        return 'tha+eng';
+      case 'jpn_tess':
+        return 'jpn+eng';
+      case 'eng':
+        return 'eng';
+      default:
+        return `${this.ocrLang}+eng`;
+    }
   }
 
   ngOnDestroy(): void {
@@ -152,7 +161,7 @@ export class OcrCopierComponent implements OnDestroy {
           this.ocrProgress = Math.round((progress.progress ?? 0) * 100);
           this.ocrStatus = this.thaiStatus(progress.status);
         });
-        recognized = result.text;
+        recognized = this.tidyOcrText(result.text);
       }
 
       if (!recognized) {
@@ -168,6 +177,14 @@ export class OcrCopierComponent implements OnDestroy {
       this.isOcrRunning = false;
       this.ocrStatus = '';
     }
+  }
+
+  // Tesseract inserts spaces between CJK characters – remove them for cleaner text.
+  private tidyOcrText(text: string): string {
+    return text
+      .replace(/\r\n?/g, '\n')
+      .replace(/([\u3000-\u9fff\uff00-\uffef]) +(?=[\u3000-\u9fff\uff00-\uffef])/g, '$1')
+      .trim();
   }
 
   private describeError(error: unknown): string {
