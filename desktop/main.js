@@ -178,7 +178,13 @@ ipcMain.handle('capture-screen', async () => {
 });
 
 async function createWindow() {
-  server = await startServer(distDir);
+  // A fixed port keeps the origin stable so localStorage (API keys, settings)
+  // survives app restarts. Fall back to a random port if it is already in use.
+  try {
+    server = await startServer(distDir, 47820);
+  } catch {
+    server = await startServer(distDir);
+  }
   const { port } = server.address();
 
   session.defaultSession.setDisplayMediaRequestHandler(

@@ -23,7 +23,7 @@ const MIME = {
   '.map': 'application/json',
 };
 
-function startServer(distDir) {
+function startServer(distDir, port = 0) {
   return new Promise((resolve, reject) => {
     const server = http.createServer((req, res) => {
       try {
@@ -45,7 +45,7 @@ function startServer(distDir) {
     });
 
     server.on('error', reject);
-    server.listen(0, '127.0.0.1', () => resolve(server));
+    server.listen(port, '127.0.0.1', () => resolve(server));
   });
 }
 
