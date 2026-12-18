@@ -17,6 +17,14 @@ interface GeminiResponse {
 export class GeminiOcrService {
   private readonly http = inject(HttpClient);
 
+  private readonly languageNames: Record<string, string> = {
+    ja: 'Japanese',
+    en: 'English',
+    th: 'Thai',
+    'zh-CN': 'Chinese (Simplified)',
+    auto: 'the detected language',
+  };
+
   apiKey = localStorage.getItem(API_KEY_STORAGE) ?? '';
 
   setApiKey(key: string): void {
@@ -34,10 +42,9 @@ export class GeminiOcrService {
     }
 
     const { mime, data } = this.splitDataUrl(dataUrl);
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${this.apiKey}`;
 
     const response = await firstValueFrom(
-      this.http.post<GeminiResponse>(url, {
+      this.http.post<GeminiResponse>(this.endpoint(), {
         contents: [
           {
             parts: [
@@ -49,6 +56,34 @@ export class GeminiOcrService {
       })
     );
 
+    return this.extractText(response);
+  }
+
+  async translate(text: string, source: string, target: string): Promise<string> {
+    if (!this.apiKey) {
+      throw new Error('missing-gemini-api-key');
+    }
+
+    const sourceName = this.languageNames[source] ?? source;
+    const targetName = this.languageNames[target] ?? target;
+    const prompt =
+      `Translate the following text from ${sourceName} to ${targetName}. ` +
+      `Return only the translation, without explanations.\n\n${text}`;
+
+    const response = await firstValueFrom(
+      this.http.post<GeminiResponse>(this.endpoint(), {
+        contents: [{ parts: [{ text: prompt }] }],
+      })
+    );
+
+    return this.extractText(response);
+  }
+
+  private endpoint(): string {
+    return `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${this.apiKey}`;
+  }
+
+  private extractText(response: GeminiResponse): string {
     return (response.candidates?.[0]?.content?.parts ?? [])
       .map((part) => part.text ?? '')
       .join('')

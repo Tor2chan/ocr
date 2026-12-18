@@ -41,6 +41,20 @@ describe('OcrCopierComponent', () => {
     expect(component.effectiveOcrLang).toBe('jpn+eng');
   });
 
+  it('should use the OCR language as the translation source', () => {
+    const fixture = TestBed.createComponent(OcrCopierComponent);
+    const component = fixture.componentInstance;
+
+    component.ocrLang = 'jpn';
+    expect(component.sourceLang).toBe('ja');
+
+    component.ocrLang = 'tha_tess';
+    expect(component.sourceLang).toBe('th');
+
+    component.ocrLang = 'gemini';
+    expect(component.sourceLang).toBe('auto');
+  });
+
   it('should keep the full OCR text without truncating it', async () => {
     const fixture = TestBed.createComponent(OcrCopierComponent);
     const component = fixture.componentInstance;

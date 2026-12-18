@@ -7,6 +7,7 @@ import { OcrService } from '../../services/ocr.service';
 import { MangaOcrService } from '../../services/manga-ocr.service';
 import { TyphoonOcrService } from '../../services/typhoon-ocr.service';
 import { GeminiOcrService } from '../../services/gemini-ocr.service';
+import { TranslationService } from '../../services/translation.service';
 
 @Component({
   selector: 'app-ocr-copier',
@@ -26,7 +27,23 @@ export class OcrCopierComponent implements OnDestroy {
     { code: 'chi_sim', label: 'จีน' },
   ];
 
+  readonly targetLanguages = [
+    { code: 'th', label: 'ไทย' },
+    { code: 'en', label: 'อังกฤษ' },
+    { code: 'ja', label: 'ญี่ปุ่น' },
+    { code: 'zh-CN', label: 'จีน' },
+  ];
+
+  private readonly languageLabels: Record<string, string> = {
+    th: 'ไทย',
+    en: 'อังกฤษ',
+    ja: 'ญี่ปุ่น',
+    'zh-CN': 'จีน',
+    auto: 'อัตโนมัติ',
+  };
+
   ocrLang = 'jpn';
+  targetLang = 'th';
   showCropDialog = false;
   croppedImage = '';
   cropAction: CropAction = 'none';
@@ -40,14 +57,45 @@ export class OcrCopierComponent implements OnDestroy {
   copied = false;
   settingsOpen = false;
 
+  translatedText = '';
+  translationError = '';
+  isTranslating = false;
+
   private copiedTimer?: ReturnType<typeof setTimeout>;
 
   constructor(
     private ocrSvc: OcrService,
     private mangaOcrSvc: MangaOcrService,
     public typhoonSvc: TyphoonOcrService,
-    public geminiSvc: GeminiOcrService
+    public geminiSvc: GeminiOcrService,
+    private translationSvc: TranslationService
   ) {}
+
+  // The OCR language choice doubles as the translation source language.
+  get sourceLang(): string {
+    switch (this.ocrLang) {
+      case 'jpn':
+      case 'jpn_tess':
+        return 'ja';
+      case 'tha':
+      case 'tha_tess':
+        return 'th';
+      case 'eng':
+        return 'en';
+      case 'chi_sim':
+        return 'zh-CN';
+      default:
+        return 'auto';
+    }
+  }
+
+  get sourceLabel(): string {
+    return this.languageLabels[this.sourceLang] ?? this.sourceLang;
+  }
+
+  get targetLabel(): string {
+    return this.languageLabels[this.targetLang] ?? this.targetLang;
+  }
 
   // Keep English letters readable when the main language isn't English.
   get effectiveOcrLang(): string {
@@ -70,6 +118,44 @@ export class OcrCopierComponent implements OnDestroy {
 
   setOcrLang(event: Event): void {
     this.ocrLang = (event.target as HTMLSelectElement).value;
+  }
+
+  setTargetLang(event: Event): void {
+    this.targetLang = (event.target as HTMLSelectElement).value;
+  }
+
+  async translateWithGoogle(): Promise<void> {
+    await this.runTranslation((text, source, target) =>
+      this.translationSvc.translateText(text, { source, target })
+    );
+  }
+
+  async translateWithGemini(): Promise<void> {
+    await this.runTranslation((text, source, target) =>
+      this.geminiSvc.translate(text, source, target)
+    );
+  }
+
+  private async runTranslation(
+    translate: (text: string, source: string, target: string) => Promise<string>
+  ): Promise<void> {
+    const text = this.ocrText.trim();
+    this.translationError = '';
+
+    if (!text) {
+      this.translationError = 'ยังไม่มีข้อความให้แปล';
+      return;
+    }
+
+    this.isTranslating = true;
+    this.translatedText = '';
+    try {
+      this.translatedText = await translate(text, this.sourceLang, this.targetLang);
+    } catch (error) {
+      this.translationError = this.describeError(error);
+    } finally {
+      this.isTranslating = false;
+    }
   }
 
   openCrop(): void {

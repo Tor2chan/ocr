@@ -91,14 +91,14 @@
     </p>
 
     <!-- Recognized text -->
-    <div class="flex min-h-0 flex-1 flex-col gap-2">
+    <div class="flex flex-col gap-2">
       <label class="text-xs font-medium text-slate-400" for="ocr-text">
         ข้อความที่อ่านได้ (แก้ไขได้)
       </label>
       <textarea
         id="ocr-text"
         [(ngModel)]="ocrText"
-        class="min-h-40 flex-1 resize-y rounded-xl border border-slate-700 bg-slate-900 p-3 text-sm leading-relaxed text-slate-100 placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
+        class="h-28 resize-y rounded-xl border border-slate-700 bg-slate-900 p-3 text-sm leading-relaxed text-slate-100 placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
         placeholder="ข้อความจาก OCR จะแสดงที่นี่..."
       ></textarea>
 
@@ -126,6 +126,58 @@
           </button>
         </div>
       </div>
+    </div>
+
+    <!-- Translation -->
+    <div class="flex min-h-0 flex-1 flex-col gap-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <label class="text-xs font-medium text-slate-400" for="translated-text">คำแปล</label>
+        <div class="flex items-center gap-2">
+          <span class="text-[10px] text-slate-500">{{ sourceLabel }} →</span>
+          <select
+            [value]="targetLang"
+            (change)="setTargetLang($event)"
+            class="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-slate-300 focus:border-indigo-500 focus:outline-none"
+            aria-label="ภาษาเป้าหมาย"
+          >
+            <option *ngFor="let lang of targetLanguages" [value]="lang.code">{{ lang.label }}</option>
+          </select>
+        </div>
+      </div>
+
+      <textarea
+        id="translated-text"
+        [value]="translatedText"
+        readonly
+        class="min-h-24 flex-1 resize-y rounded-xl border border-slate-700 bg-slate-950/70 p-3 text-sm leading-relaxed text-slate-200 placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
+        placeholder="คำแปลจะแสดงที่นี่..."
+      ></textarea>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          (click)="translateWithGoogle()"
+          [disabled]="isTranslating || !ocrText.trim()"
+          class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-medium text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <i class="pi" [ngClass]="isTranslating ? 'pi-spin pi-spinner' : 'pi-language'"></i>
+          แปลภาษา
+        </button>
+        <button
+          type="button"
+          (click)="translateWithGemini()"
+          [disabled]="isTranslating || !ocrText.trim()"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-indigo-800 bg-indigo-950/60 px-3 py-2 text-xs font-medium text-indigo-300 transition hover:bg-indigo-900/60 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <i class="pi pi-sparkles"></i>
+          แปลด้วย Gemini
+        </button>
+      </div>
+
+      <p *ngIf="translationError" class="text-xs text-rose-400">
+        <i class="pi pi-exclamation-circle"></i>
+        {{ translationError }}
+      </p>
     </div>
 
     <!-- API settings -->
