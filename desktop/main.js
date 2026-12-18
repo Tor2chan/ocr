@@ -103,7 +103,8 @@ async function snipScreen() {
       movable: false,
       minimizable: false,
       maximizable: false,
-      fullscreenable: false,
+      fullscreenable: true,
+      fullscreen: true,
       skipTaskbar: true,
       alwaysOnTop: true,
       backgroundColor: '#020617',
@@ -151,7 +152,11 @@ async function snipScreen() {
     overlay.webContents.once('did-finish-load', () => {
       overlay.webContents.send('overlay:image', image.toDataURL());
       setTimeout(() => {
-        if (!overlay.isDestroyed()) overlay.show();
+        if (overlay.isDestroyed()) return;
+        overlay.show();
+        if (!overlay.isFullScreen()) overlay.setFullScreen(true);
+        overlay.setAlwaysOnTop(true, 'screen-saver');
+        overlay.focus();
       }, 150);
     });
   });
