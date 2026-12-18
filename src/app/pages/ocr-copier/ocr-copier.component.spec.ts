@@ -69,4 +69,16 @@ describe('OcrCopierComponent', () => {
     const textarea = fixture.nativeElement.querySelector('#ocr-text') as HTMLTextAreaElement;
     expect(textarea.value.length).toBe(3000);
   });
+
+  it('should hide the translation section until it is enabled', () => {
+    const fixture = TestBed.createComponent(OcrCopierComponent);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('#translated-text')).toBeFalsy();
+
+    fixture.componentInstance.translationEnabled = true;
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('#translated-text')).toBeTruthy();
+  });
 });

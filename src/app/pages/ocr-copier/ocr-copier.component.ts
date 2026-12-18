@@ -60,6 +60,7 @@ export class OcrCopierComponent implements OnDestroy {
   translatedText = '';
   translationError = '';
   isTranslating = false;
+  translationEnabled = false;
 
   private copiedTimer?: ReturnType<typeof setTimeout>;
 
